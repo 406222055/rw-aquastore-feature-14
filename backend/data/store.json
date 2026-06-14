@@ -1,0 +1,74 @@
+{
+  "batches": [
+    {
+      "id": "BAT-20260614-001",
+      "name": "红绿灯",
+      "type": "tropical_fish",
+      "supplier": "城南批发水族",
+      "arrivalDate": "2026-06-14",
+      "quarantineDays": 7,
+      "quantityIn": 120,
+      "deadCount": 3,
+      "soldCount": 0,
+      "unitCost": 1.2,
+      "salePrice": 4,
+      "tankNo": "A-03",
+      "status": "quarantine",
+      "notes": "入缸后先停食观察。",
+      "createdAt": "2026-06-14T12:00:00.000Z",
+      "updatedAt": "2026-06-14T12:00:00.000Z"
+    },
+    {
+      "id": "BAT-20260612-001",
+      "name": "黄金米虾",
+      "type": "shrimp",
+      "supplier": "本地玩家寄售",
+      "arrivalDate": "2026-06-12",
+      "quarantineDays": 2,
+      "quantityIn": 80,
+      "deadCount": 2,
+      "soldCount": 12,
+      "unitCost": 2.5,
+      "salePrice": 8,
+      "tankNo": "B-01",
+      "status": "released",
+      "notes": "",
+      "createdAt": "2026-06-12T09:30:00.000Z",
+      "updatedAt": "2026-06-14T10:20:00.000Z"
+    }
+  ],
+  "checks": [
+    {
+      "id": "CHK-20260614-001",
+      "batchId": "BAT-20260614-001",
+      "checkDate": "2026-06-14",
+      "status": "quarantine",
+      "temperature": 25.5,
+      "ph": 6.8,
+      "ammonia": 0,
+      "deaths": 3,
+      "action": "换水三分之一，继续观察",
+      "note": "运输应激，有少量死亡。",
+      "createdAt": "2026-06-14T12:10:00.000Z"
+    }
+  ],
+  "sales": [
+    {
+      "id": "SAL-20260614-001",
+      "customerName": "散客",
+      "soldAt": "2026-06-14T10:20:00.000Z",
+      "items": [
+        {
+          "batchId": "BAT-20260612-001",
+          "batchName": "黄金米虾",
+          "quantity": 12,
+          "unitPrice": 8,
+          "subtotal": 96
+        }
+      ],
+      "total": 96,
+      "note": "门店自提",
+      "createdAt": "2026-06-14T10:20:00.000Z"
+    }
+  ]
+}

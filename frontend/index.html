@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>水族店活体库存与检疫售卖系统</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Aquastore Live Stock</p>
+        <h1>水族店活体库存与检疫售卖系统</h1>
+      </div>
+      <div class="top-actions">
+        <button id="refreshBtn" class="icon-button" title="刷新数据" aria-label="刷新数据">↻</button>
+        <button id="resetBtn" class="ghost-button">重置演示数据</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="dashboard" aria-label="经营看板">
+        <article>
+          <span>总存活库存</span>
+          <strong id="totalStock">0</strong>
+        </article>
+        <article>
+          <span>可售库存</span>
+          <strong id="releasedStock">0</strong>
+        </article>
+        <article>
+          <span>检疫/治疗中</span>
+          <strong id="quarantineStock">0</strong>
+        </article>
+        <article>
+          <span>销售额</span>
+          <strong id="totalSales">￥0</strong>
+        </article>
+        <article>
+          <span>死亡数</span>
+          <strong id="deadCount">0</strong>
+        </article>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel side-panel">
+          <div class="panel-title">
+            <h2>活体入库</h2>
+            <span>批次</span>
+          </div>
+          <form id="batchForm" class="form-grid">
+            <label>
+              名称
+              <input name="name" required placeholder="例如：孔雀鱼" />
+            </label>
+            <label>
+              类型
+              <select name="type">
+                <option value="tropical_fish">热带鱼</option>
+                <option value="marine_fish">海水鱼</option>
+                <option value="shrimp">虾</option>
+                <option value="snail">螺</option>
+                <option value="plant">水草</option>
+                <option value="coral">珊瑚</option>
+              </select>
+            </label>
+            <label>
+              供应商
+              <input name="supplier" placeholder="供货方" />
+            </label>
+            <label>
+              到店日期
+              <input name="arrivalDate" type="date" required />
+            </label>
+            <label>
+              检疫天数
+              <input name="quarantineDays" type="number" min="0" value="7" />
+            </label>
+            <label>
+              入库数量
+              <input name="quantityIn" type="number" min="0" required />
+            </label>
+            <label>
+              死亡数
+              <input name="deadCount" type="number" min="0" value="0" />
+            </label>
+            <label>
+              成本单价
+              <input name="unitCost" type="number" min="0" step="0.01" />
+            </label>
+            <label>
+              售价
+              <input name="salePrice" type="number" min="0" step="0.01" required />
+            </label>
+            <label>
+              缸位
+              <input name="tankNo" placeholder="A-01" />
+            </label>
+            <label class="full">
+              备注
+              <textarea name="notes" rows="3" placeholder="入缸状态、喂食、盐度等"></textarea>
+            </label>
+            <button type="submit" class="primary-button full">保存入库批次</button>
+          </form>
+        </aside>
+
+        <section class="main-column">
+          <div class="panel">
+            <div class="panel-title">
+              <h2>库存批次</h2>
+              <div class="segmented" role="tablist" aria-label="库存筛选">
+                <button class="active" data-filter="">全部</button>
+                <button data-filter="quarantine">检疫</button>
+                <button data-filter="released">可售</button>
+                <button data-filter="treatment">治疗</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>批次</th>
+                    <th>名称</th>
+                    <th>缸位</th>
+                    <th>状态</th>
+                    <th>库存</th>
+                    <th>检疫结束</th>
+                    <th>售价</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="batchTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="split">
+            <section class="panel">
+              <div class="panel-title">
+                <h2>检疫记录</h2>
+                <span id="selectedBatchText">未选择批次</span>
+              </div>
+              <form id="checkForm" class="form-grid compact">
+                <input name="batchId" type="hidden" />
+                <label>
+                  日期
+                  <input name="checkDate" type="date" required />
+                </label>
+                <label>
+                  状态
+                  <select name="status">
+                    <option value="quarantine">检疫中</option>
+                    <option value="released">放行可售</option>
+                    <option value="treatment">治疗中</option>
+                    <option value="dead">全损</option>
+                  </select>
+                </label>
+                <label>
+                  水温
+                  <input name="temperature" type="number" step="0.1" placeholder="25.5" />
+                </label>
+                <label>
+                  pH
+                  <input name="ph" type="number" step="0.1" placeholder="7.0" />
+                </label>
+                <label>
+                  氨氮
+                  <input name="ammonia" type="number" step="0.01" placeholder="0" />
+                </label>
+                <label>
+                  新增死亡
+                  <input name="deaths" type="number" min="0" value="0" />
+                </label>
+                <label class="full">
+                  处理
+                  <input name="action" placeholder="换水、下药、隔离等" />
+                </label>
+                <label class="full">
+                  记录
+                  <textarea name="note" rows="3"></textarea>
+                </label>
+                <button type="submit" class="primary-button full">保存检疫记录</button>
+              </form>
+              <div id="checkList" class="timeline"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-title">
+                <h2>销售开单</h2>
+                <span>只允许可售批次</span>
+              </div>
+              <form id="saleForm" class="form-grid compact">
+                <label class="full">
+                  客户
+                  <input name="customerName" value="散客" />
+                </label>
+                <label>
+                  批次
+                  <select name="batchId" required></select>
+                </label>
+                <label>
+                  数量
+                  <input name="quantity" type="number" min="1" value="1" required />
+                </label>
+                <label>
+                  单价
+                  <input name="unitPrice" type="number" min="0" step="0.01" required />
+                </label>
+                <label class="full">
+                  备注
+                  <input name="note" placeholder="付款方式、配送、自提等" />
+                </label>
+                <button type="submit" class="primary-button full">确认售卖并扣库存</button>
+              </form>
+              <div id="saleList" class="sale-list"></div>
+            </section>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>
