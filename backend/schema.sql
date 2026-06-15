@@ -15,6 +15,9 @@ CREATE TABLE livestock_batches (
   notes TEXT,
   created_at TIMESTAMP NOT NULL,
   updated_at TIMESTAMP NOT NULL,
+  early_released BOOLEAN DEFAULT FALSE,
+  early_released_at TIMESTAMP,
+  early_release_note TEXT,
   CHECK (dead_count + sold_count <= quantity_in)
 );
 
@@ -32,7 +35,9 @@ CREATE TABLE quarantine_checks (
   deaths INTEGER NOT NULL DEFAULT 0 CHECK (deaths >= 0),
   action TEXT,
   note TEXT,
-  created_at TIMESTAMP NOT NULL
+  created_at TIMESTAMP NOT NULL,
+  early_release BOOLEAN DEFAULT FALSE,
+  early_release_days INTEGER
 );
 
 CREATE INDEX idx_quarantine_checks_batch_id ON quarantine_checks(batch_id);
@@ -63,10 +68,10 @@ CREATE INDEX idx_sale_items_batch_id ON sale_items(batch_id);
 INSERT INTO livestock_batches (
   id, name, type, supplier, arrival_date, quarantine_days, quantity_in,
   dead_count, sold_count, unit_cost, sale_price, tank_no, status, notes,
-  created_at, updated_at
+  created_at, updated_at, early_released, early_released_at, early_release_note
 ) VALUES
-('BAT-20260614-001', '红绿灯', 'tropical_fish', '城南批发水族', '2026-06-14', 7, 120, 3, 0, 1.20, 4.00, 'A-03', 'quarantine', '入缸后先停食观察。', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('BAT-20260612-001', '黄金米虾', 'shrimp', '本地玩家寄售', '2026-06-12', 2, 80, 2, 12, 2.50, 8.00, 'B-01', 'released', '', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+('BAT-20260614-001', '红绿灯', 'tropical_fish', '城南批发水族', '2026-06-14', 7, 120, 3, 0, 1.20, 4.00, 'A-03', 'quarantine', '入缸后先停食观察。', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, FALSE, NULL, NULL),
+('BAT-20260612-001', '黄金米虾', 'shrimp', '本地玩家寄售', '2026-06-12', 2, 80, 2, 12, 2.50, 8.00, 'B-01', 'released', '', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, FALSE, NULL, NULL);
 
 INSERT INTO quarantine_checks (
   id, batch_id, check_date, status, temperature, ph, ammonia, deaths, action, note, created_at

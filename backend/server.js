@@ -31,7 +31,10 @@ const seedStore = {
       status: "quarantine",
       notes: "入缸后先停食观察。",
       createdAt: "2026-06-14T12:00:00.000Z",
-      updatedAt: "2026-06-14T12:00:00.000Z"
+      updatedAt: "2026-06-14T12:00:00.000Z",
+      earlyReleased: null,
+      earlyReleasedAt: null,
+      earlyReleaseNote: null
     },
     {
       id: "BAT-20260612-001",
@@ -49,7 +52,10 @@ const seedStore = {
       status: "released",
       notes: "",
       createdAt: "2026-06-12T09:30:00.000Z",
-      updatedAt: "2026-06-14T10:20:00.000Z"
+      updatedAt: "2026-06-14T10:20:00.000Z",
+      earlyReleased: null,
+      earlyReleasedAt: null,
+      earlyReleaseNote: null
     }
   ],
   checks: [
@@ -184,7 +190,10 @@ function normalizeBatch(input, existing = {}) {
     status: input.status || existing.status || "quarantine",
     notes: String(input.notes ?? existing.notes ?? "").trim(),
     createdAt: existing.createdAt || now,
-    updatedAt: now
+    updatedAt: now,
+    earlyReleased: existing.earlyReleased,
+    earlyReleasedAt: existing.earlyReleasedAt,
+    earlyReleaseNote: existing.earlyReleaseNote
   };
 
   if (!batch.name) throw new Error("请填写活体名称");
@@ -217,19 +226,35 @@ function dashboard(store) {
   };
 }
 
-function enrichBatch(batch) {
-  return {
-    ...batch,
-    available: availableOf(batch),
-    canSell: canSell(batch),
-    quarantineEndDate: addDays(batch.arrivalDate, batch.quarantineDays)
-  };
-}
-
 function addDays(dateText, days) {
   const date = new Date(`${dateText}T00:00:00`);
   date.setDate(date.getDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+function daysDiff(dateText1, dateText2) {
+  const d1 = new Date(`${dateText1}T00:00:00`);
+  const d2 = new Date(`${dateText2}T00:00:00`);
+  return Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
+}
+
+function getRemainingQuarantineDays(batch) {
+  const today = new Date().toISOString().slice(0, 10);
+  const quarantineEndDate = addDays(batch.arrivalDate, batch.quarantineDays);
+  const remaining = daysDiff(today, quarantineEndDate);
+  return remaining;
+}
+
+function enrichBatch(batch) {
+  const remainingDays = getRemainingQuarantineDays(batch);
+  return {
+    ...batch,
+    available: availableOf(batch),
+    canSell: canSell(batch),
+    quarantineEndDate: addDays(batch.arrivalDate, batch.quarantineDays),
+    remainingQuarantineDays: remainingDays,
+    isEarlyReleased: !!batch.earlyReleased
+  };
 }
 
 async function handleApi(req, res, url) {
@@ -271,6 +296,41 @@ async function handleApi(req, res, url) {
     try {
       const input = await parseBody(req);
       if (!quarantineStatus.has(input.status)) throw new Error("状态不正确");
+
+      if (input.status === "released") {
+        const remainingDays = getRemainingQuarantineDays(batch);
+        if (remainingDays > 0 && !input.forceRelease) {
+          return sendError(res, 400, "检疫期未满，不能放行", {
+            remainingDays,
+            quarantineEndDate: addDays(batch.arrivalDate, batch.quarantineDays),
+            requiresConfirmation: true
+          });
+        }
+
+        if (remainingDays > 0 && input.forceRelease) {
+          batch.earlyReleased = true;
+          batch.earlyReleasedAt = new Date().toISOString();
+          batch.earlyReleaseNote = String(input.earlyReleaseNote || "").trim();
+
+          const earlyReleaseCheck = {
+            id: nextId("CHK"),
+            batchId: batch.id,
+            checkDate: new Date().toISOString().slice(0, 10),
+            status: "released",
+            temperature: 0,
+            ph: 0,
+            ammonia: 0,
+            deaths: 0,
+            action: "提前放行",
+            note: `提前${remainingDays}天放行。${String(input.earlyReleaseNote || "").trim()}`,
+            earlyRelease: true,
+            earlyReleaseDays: remainingDays,
+            createdAt: new Date().toISOString()
+          };
+          store.checks.push(earlyReleaseCheck);
+        }
+      }
+
       batch.status = input.status;
       batch.updatedAt = new Date().toISOString();
       await writeStore(store);

@@ -47,7 +47,9 @@ async function request(url, options = {}) {
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.error || "请求失败");
+    const error = new Error(data.error || "请求失败");
+    error.details = data.details;
+    throw error;
   }
   return data;
 }
@@ -58,6 +60,86 @@ function showToast(message) {
   toast.classList.add("show");
   window.clearTimeout(showToast.timer);
   showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2400);
+}
+
+function showConfirm(title, message) {
+  return new Promise((resolve) => {
+    const modal = $("#confirmModal");
+    const modalTitle = $("#confirmModalTitle");
+    const modalMessage = $("#confirmModalMessage");
+    const inputWrapper = $("#confirmModalInputWrapper");
+    const okBtn = $("#confirmModalOk");
+    const cancelBtn = $("#confirmModalCancel");
+
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+    inputWrapper.hidden = true;
+    modal.hidden = false;
+
+    const cleanup = () => {
+      modal.hidden = true;
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+    };
+
+    okBtn.onclick = () => {
+      cleanup();
+      resolve(true);
+    };
+
+    cancelBtn.onclick = () => {
+      cleanup();
+      resolve(false);
+    };
+  });
+}
+
+function showPrompt(title, message, label, defaultValue = "") {
+  return new Promise((resolve) => {
+    const modal = $("#confirmModal");
+    const modalTitle = $("#confirmModalTitle");
+    const modalMessage = $("#confirmModalMessage");
+    const inputWrapper = $("#confirmModalInputWrapper");
+    const inputLabel = $("#confirmModalInputLabel");
+    const input = $("#confirmModalInput");
+    const okBtn = $("#confirmModalOk");
+    const cancelBtn = $("#confirmModalCancel");
+
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+    inputLabel.textContent = label;
+    input.value = defaultValue;
+    inputWrapper.hidden = false;
+    modal.hidden = false;
+    input.focus();
+
+    const cleanup = () => {
+      modal.hidden = true;
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      input.onkeydown = null;
+    };
+
+    const handleOk = () => {
+      const value = input.value.trim();
+      cleanup();
+      resolve(value);
+    };
+
+    okBtn.onclick = handleOk;
+
+    cancelBtn.onclick = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    input.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleOk();
+      }
+    };
+  });
 }
 
 function formData(form) {
@@ -85,11 +167,18 @@ function renderBatches() {
       (batch) => `
         <tr>
           <td><span class="code">${batch.id}</span><br><span class="meta">${typeText[batch.type] || batch.type}</span></td>
-          <td><strong>${escapeHtml(batch.name)}</strong><br><span class="meta">${escapeHtml(batch.supplier || "未填供应商")}</span></td>
+          <td>
+            <strong>${escapeHtml(batch.name)}</strong>
+            ${batch.isEarlyReleased ? '<br><span class="badge early-release" style="background:#fff3cd;color:#856404;">提前放行</span>' : ""}
+            <br><span class="meta">${escapeHtml(batch.supplier || "未填供应商")}</span>
+          </td>
           <td>${escapeHtml(batch.tankNo || "-")}</td>
           <td><span class="badge ${batch.status}">${statusText[batch.status]}</span></td>
           <td>${batch.available} / ${batch.quantityIn}<br><span class="meta">死 ${batch.deadCount}，售 ${batch.soldCount}</span></td>
-          <td>${batch.quarantineEndDate}</td>
+          <td>
+            ${batch.quarantineEndDate}
+            ${batch.status === "quarantine" && batch.remainingQuarantineDays > 0 ? `<br><span class="meta">剩余${batch.remainingQuarantineDays}天</span>` : ""}
+          </td>
           <td>${money(batch.salePrice)}</td>
           <td>
             <div class="row-actions">
@@ -144,7 +233,11 @@ function renderChecks() {
     .map(
       (check) => `
         <article class="timeline-item">
-          <strong>${check.checkDate} <span class="badge ${check.status}">${statusText[check.status]}</span></strong>
+          <strong>
+            ${check.checkDate}
+            <span class="badge ${check.status}">${statusText[check.status]}</span>
+            ${check.earlyRelease ? '<span class="badge early-release" style="background:#fff3cd;color:#856404;">提前放行</span>' : ""}
+          </strong>
           <div class="meta">水温 ${check.temperature || "-"} ℃，pH ${check.ph || "-"}，氨氮 ${check.ammonia ?? "-"}，新增死亡 ${check.deaths}</div>
           <div>${escapeHtml(check.action || "未记录处理")}</div>
           <div class="meta">${escapeHtml(check.note || "")}</div>
@@ -215,10 +308,10 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
-async function updateBatchStatus(id, status) {
+async function updateBatchStatus(id, status, forceRelease = false, earlyReleaseNote = "") {
   await request(`/api/batches/${encodeURIComponent(id)}/status`, {
     method: "PATCH",
-    body: JSON.stringify({ status })
+    body: JSON.stringify({ status, forceRelease, earlyReleaseNote })
   });
   showToast("批次状态已更新");
   await loadAll();
@@ -296,7 +389,37 @@ function bindEvents() {
       renderChecks();
       showToast("已选择检疫批次");
     }
-    if (button.dataset.action === "release") await updateBatchStatus(id, "released");
+    if (button.dataset.action === "release") {
+      try {
+        await updateBatchStatus(id, "released");
+      } catch (error) {
+        if (error.details && error.details.requiresConfirmation) {
+          const remainingDays = error.details.remainingDays;
+          const endDate = error.details.quarantineEndDate;
+          const confirmed = await showConfirm(
+            "检疫期未满",
+            `该批次还需隔离 ${remainingDays} 天，预计 ${endDate} 到期。\n\n是否确认提前放行？此操作将在检疫记录中永久标记。`
+          );
+          if (confirmed) {
+            const note = await showPrompt(
+              "提前放行原因",
+              "请填写提前放行的原因，该原因将被记录在检疫历史中：",
+              "放行原因：",
+              ""
+            );
+            if (note !== null) {
+              try {
+                await updateBatchStatus(id, "released", true, note);
+              } catch (e) {
+                showToast(e.message);
+              }
+            }
+          }
+        } else {
+          showToast(error.message);
+        }
+      }
+    }
     if (button.dataset.action === "treat") await updateBatchStatus(id, "treatment");
   });
 

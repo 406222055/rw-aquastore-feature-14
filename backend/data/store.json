@@ -16,7 +16,10 @@
       "status": "quarantine",
       "notes": "入缸后先停食观察。",
       "createdAt": "2026-06-14T12:00:00.000Z",
-      "updatedAt": "2026-06-14T12:00:00.000Z"
+      "updatedAt": "2026-06-14T12:00:00.000Z",
+      "earlyReleased": null,
+      "earlyReleasedAt": null,
+      "earlyReleaseNote": null
     },
     {
       "id": "BAT-20260612-001",
@@ -34,7 +37,10 @@
       "status": "released",
       "notes": "",
       "createdAt": "2026-06-12T09:30:00.000Z",
-      "updatedAt": "2026-06-14T10:20:00.000Z"
+      "updatedAt": "2026-06-14T10:20:00.000Z",
+      "earlyReleased": null,
+      "earlyReleasedAt": null,
+      "earlyReleaseNote": null
     }
   ],
   "checks": [
