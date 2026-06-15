@@ -253,7 +253,9 @@ function enrichBatch(batch) {
     canSell: canSell(batch),
     quarantineEndDate: addDays(batch.arrivalDate, batch.quarantineDays),
     remainingQuarantineDays: remainingDays,
-    isEarlyReleased: !!batch.earlyReleased
+    isEarlyReleased: !!batch.earlyReleased,
+    earlyReleaseNote: batch.earlyReleased ? (batch.earlyReleaseNote || "") : "",
+    earlyReleasedAt: batch.earlyReleased ? (batch.earlyReleasedAt || "") : ""
   };
 }
 

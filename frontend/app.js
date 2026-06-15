@@ -169,7 +169,8 @@ function renderBatches() {
           <td><span class="code">${batch.id}</span><br><span class="meta">${typeText[batch.type] || batch.type}</span></td>
           <td>
             <strong>${escapeHtml(batch.name)}</strong>
-            ${batch.isEarlyReleased ? '<br><span class="badge early-release" style="background:#fff3cd;color:#856404;">提前放行</span>' : ""}
+            ${batch.isEarlyReleased ? `<br><span class="badge early-release" style="background:#fff3cd;color:#856404;">提前放行</span>` : ""}
+            ${batch.isEarlyReleased && batch.earlyReleaseNote ? `<br><span class="meta" style="color:#856404;">原因：${escapeHtml(batch.earlyReleaseNote)}</span>` : ""}
             <br><span class="meta">${escapeHtml(batch.supplier || "未填供应商")}</span>
           </td>
           <td>${escapeHtml(batch.tankNo || "-")}</td>
@@ -178,6 +179,7 @@ function renderBatches() {
           <td>
             ${batch.quarantineEndDate}
             ${batch.status === "quarantine" && batch.remainingQuarantineDays > 0 ? `<br><span class="meta">剩余${batch.remainingQuarantineDays}天</span>` : ""}
+            ${batch.isEarlyReleased && batch.remainingQuarantineDays > 0 ? `<br><span class="meta" style="color:#856404;">提前${batch.remainingQuarantineDays}天放行</span>` : ""}
           </td>
           <td>${money(batch.salePrice)}</td>
           <td>
@@ -236,7 +238,7 @@ function renderChecks() {
           <strong>
             ${check.checkDate}
             <span class="badge ${check.status}">${statusText[check.status]}</span>
-            ${check.earlyRelease ? '<span class="badge early-release" style="background:#fff3cd;color:#856404;">提前放行</span>' : ""}
+            ${check.earlyRelease ? `<span class="badge early-release" style="background:#fff3cd;color:#856404;">提前${check.earlyReleaseDays}天放行</span>` : ""}
           </strong>
           <div class="meta">水温 ${check.temperature || "-"} ℃，pH ${check.ph || "-"}，氨氮 ${check.ammonia ?? "-"}，新增死亡 ${check.deaths}</div>
           <div>${escapeHtml(check.action || "未记录处理")}</div>

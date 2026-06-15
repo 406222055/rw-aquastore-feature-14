@@ -16,10 +16,10 @@
       "status": "released",
       "notes": "入缸后先停食观察。",
       "createdAt": "2026-06-14T12:00:00.000Z",
-      "updatedAt": "2026-06-15T01:14:25.043Z",
+      "updatedAt": "2026-06-15T01:28:03.428Z",
       "earlyReleased": true,
-      "earlyReleasedAt": "2026-06-15T01:14:25.043Z",
-      "earlyReleaseNote": "VIP客户预订，确认健康无异常"
+      "earlyReleasedAt": "2026-06-15T01:28:03.428Z",
+      "earlyReleaseNote": "VIP客户预订急需"
     },
     {
       "id": "BAT-20260612-001",
@@ -58,19 +58,19 @@
       "createdAt": "2026-06-14T12:10:00.000Z"
     },
     {
-      "id": "CHK-20260615-RLJL5",
+      "id": "CHK-20260615-3M3DM",
       "batchId": "BAT-20260614-001",
       "checkDate": "2026-06-15",
       "status": "released",
-      "temperature": 25.5,
-      "ph": 7,
+      "temperature": 0,
+      "ph": 0,
       "ammonia": 0,
       "deaths": 0,
       "action": "提前放行。日常检查",
-      "note": "提前5天放行。VIP客户预订，确认健康无异常 状态稳定",
+      "note": "提前5天放行。VIP客户预订急需 状态稳定",
       "earlyRelease": true,
       "earlyReleaseDays": 5,
-      "createdAt": "2026-06-15T01:14:25.043Z"
+      "createdAt": "2026-06-15T01:28:03.428Z"
     }
   ],
   "sales": [
