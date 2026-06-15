@@ -349,12 +349,48 @@ function bindEvents() {
       showToast("请先选择一个批次");
       return;
     }
-    await request(api.checks, { method: "POST", body: JSON.stringify(data) });
-    event.currentTarget.deaths.value = 0;
-    event.currentTarget.action.value = "";
-    event.currentTarget.note.value = "";
-    await loadAll();
-    showToast("检疫记录已保存");
+    try {
+      await request(api.checks, { method: "POST", body: JSON.stringify(data) });
+      event.currentTarget.deaths.value = 0;
+      event.currentTarget.action.value = "";
+      event.currentTarget.note.value = "";
+      await loadAll();
+      showToast("检疫记录已保存");
+    } catch (error) {
+      if (error.details && error.details.requiresConfirmation) {
+        const remainingDays = error.details.remainingDays;
+        const endDate = error.details.quarantineEndDate;
+        const confirmed = await showConfirm(
+          "检疫期未满",
+          `该批次还需隔离 ${remainingDays} 天，预计 ${endDate} 到期。\n\n是否确认提前放行？此操作将在检疫记录中永久标记。`
+        );
+        if (confirmed) {
+          const note = await showPrompt(
+            "提前放行原因",
+            "请填写提前放行的原因，该原因将被记录在检疫历史中：",
+            "放行原因：",
+            ""
+          );
+          if (note !== null) {
+            try {
+              await request(api.checks, {
+                method: "POST",
+                body: JSON.stringify({ ...data, forceRelease: true, earlyReleaseNote: note })
+              });
+              event.currentTarget.deaths.value = 0;
+              event.currentTarget.action.value = "";
+              event.currentTarget.note.value = "";
+              await loadAll();
+              showToast("检疫记录已保存，已提前放行");
+            } catch (e) {
+              showToast(e.message);
+            }
+          }
+        }
+      } else {
+        showToast(error.message);
+      }
+    }
   });
 
   $("#saleForm").addEventListener("submit", async (event) => {

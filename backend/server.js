@@ -359,6 +359,29 @@ async function handleApi(req, res, url) {
         throw new Error("新增死亡数超过批次剩余数量");
       }
 
+      if (input.status === "released") {
+        const remainingDays = getRemainingQuarantineDays(batch);
+        if (remainingDays > 0 && !input.forceRelease) {
+          return sendError(res, 400, "检疫期未满，不能放行", {
+            remainingDays,
+            quarantineEndDate: addDays(batch.arrivalDate, batch.quarantineDays),
+            requiresConfirmation: true
+          });
+        }
+
+        if (remainingDays > 0 && input.forceRelease) {
+          batch.earlyReleased = true;
+          batch.earlyReleasedAt = new Date().toISOString();
+          batch.earlyReleaseNote = String(input.earlyReleaseNote || "").trim();
+        }
+      }
+
+      const isEarlyRelease = input.status === "released"
+        && getRemainingQuarantineDays(batch) > 0
+        && input.forceRelease;
+
+      const earlyReleaseDays = isEarlyRelease ? getRemainingQuarantineDays(batch) : null;
+
       const check = {
         id: nextId("CHK"),
         batchId: batch.id,
@@ -368,8 +391,14 @@ async function handleApi(req, res, url) {
         ph: toNumber(input.ph, 0),
         ammonia: toNumber(input.ammonia, 0),
         deaths,
-        action: String(input.action || "").trim(),
-        note: String(input.note || "").trim(),
+        action: isEarlyRelease
+          ? `提前放行。${String(input.action || "").trim()}`.trim()
+          : String(input.action || "").trim(),
+        note: isEarlyRelease
+          ? `提前${earlyReleaseDays}天放行。${String(input.earlyReleaseNote || "").trim()} ${String(input.note || "").trim()}`.trim()
+          : String(input.note || "").trim(),
+        earlyRelease: isEarlyRelease,
+        earlyReleaseDays,
         createdAt: new Date().toISOString()
       };
       batch.deadCount += deaths;
